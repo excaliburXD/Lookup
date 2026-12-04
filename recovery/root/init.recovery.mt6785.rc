@@ -61,13 +61,13 @@ on property:ro.crypto.state=unsupported
     stop keymaster_attestation-1-1
     
 on property:ro.crypto.state=unencrypted
-    stop mobicore
+    stop teei_daemon
     stop keymaster-4-0
     stop gatekeeper-1-0
     stop keymaster_attestation-1-1
         
 on property:twrp.decrypt.done=true
-    stop mobicore
+    stop teei_daemon
     stop keymaster-4-0
     stop gatekeeper-1-0
     stop keymaster_attestation-1-1
