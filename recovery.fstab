@@ -2,7 +2,9 @@
 /system_ext               ext4     system_ext                                               flags=display=system_ext;logical;slotselect
 /vendor                   ext4     vendor                                                   flags=display=vendor;logical;slotselect
 /product                  ext4     product                                                  flags=display=product;logical;slotselect
-/metadata                 ext4     /dev/block/platform/bootdevice/by-name/md_udc            flags=display=metadata
-/data                     f2fs     /dev/block/platform/bootdevice/by-name/userdata          flags=display=data
-/misc                     emmc     /dev/block/platform/bootdevice/by-name/misc              flags=display=misc
-/boot                     emmc     /dev/block/platform/bootdevice/by-name/boot              flags=display=boot;slotselect
+
+/dev/block/platform/bootdevice/by-name/md_udc /metadata ext4 noatime,nosuid,nodev,discard wait,check,formattable,first_stage_mount
+/dev/block/platform/bootdevice/by-name/userdata /data f2fs noatime,nosuid,nodev,discard,noflush_merge,reserve_root=134217,resgid=1065,tran_gc,inlinecrypt wait,check,formattable,quota,latemount,resize,reservedsize=128m,checkpoint=fs,fileencryption=aes-256-xts:aes-256-cts:v2+inlinecrypt_optimized,keydirectory=/metadata/vold/metadata_encryption,fsverity
+
+/dev/block/platform/bootdevice/by-name/misc /misc emmc defaults defaults
+/dev/block/platform/bootdevice/by-name/boot /boot emmc defaults first_stage_mount,nofail,slotselect
