@@ -13,10 +13,10 @@ $(call inherit-product, $(SRC_TARGET_DIR)/product/full_base_telephony.mk)
 $(call inherit-product, vendor/omni/config/common.mk)
 
 # Inherit from Infinix-X695C device
-$(call inherit-product, device/infinix/Infinix-X695C/device.mk)
+$(call inherit-product, device/infinix/X695C/device.mk)
 
-PRODUCT_DEVICE := Infinix-X695C
-PRODUCT_NAME := omni_Infinix-X695C
+PRODUCT_DEVICE := X695C
+PRODUCT_NAME := omni_X695C
 PRODUCT_BRAND := Infinix
 PRODUCT_MODEL := Infinix X695C
 PRODUCT_MANUFACTURER := infinix
