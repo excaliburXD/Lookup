@@ -5,6 +5,6 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 
-add_lunch_combo omni_X695C-user
-add_lunch_combo omni_X695C-userdebug
-add_lunch_combo omni_X695C-eng
+# add_lunch_combo omni_X695C-user
+# add_lunch_combo omni_X695C-userdebug
+# add_lunch_combo omni_X695C-eng
