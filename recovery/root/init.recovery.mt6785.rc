@@ -6,27 +6,117 @@ on init
     setprop sys.usb.ffs.aio_compat 0
     setprop sys.usb.controller "musb-hdrc"
 
+on early-fs
+    start vold
+
+on fs
+    # Siapkan node & daemon TEEI lebih dulu sebelum Keymaster/crypto aktif
+    chmod 0660 /dev/teei_client
+    chmod 0660 /dev/teei_config
+    chmod 0666 /dev/isee_tee0
+    chmod 0660 /dev/tz_vfs
+    chmod 0660 /dev/teei_fp
+    chmod 0660 /dev/ut_keymaster
+    chmod 0660 /dev/rpmb0
+    chmod 0660 /dev/emmcrpmb0
+    chmod 0660 /dev/utr_tui
+
+    chown system system /dev/teei_client
+    chown system system /dev/teei_config
+    chown drmrpc /dev/isee_tee0
+    chown system system /dev/tz_vfs
+    chown system /dev/teei_fp
+    chown drmrpc /dev/ut_keymaster
+    chown system system /dev/rpmb0
+    chown system system /dev/emmcrpmb0
+    chown system system /dev/utr_tui
+
+    write /proc/bootprof "start teei_daemon (on fs)"
+    start teei_daemon
+    write /proc/bootprof "start teei_daemon end (on fs)"
+
+    mkdir /mnt/vendor/persist 0771 root root
+    mount ext4 /dev/block/platform/bootdevice/by-name/persist /mnt/vendor/persist
+
+    install_keyring
+    setprop crypto.ready 1
+
 on fs && property:ro.debuggable=0
     write /sys/class/udc/musb-hdrc/device/cmode 2
     start adbd
 
-# We need vold early for metadata encryption
-on early-fs
-    start vold
-
 on late-fs
-    # Wait for Keymaster
     exec_start wait_for_keymaster
-
-    # Mount RW partitions which need run fsck
     mount_all /first_stage_ramdisk/fstab.${ro.boot.hardware.platform} --late
 
-on fs
-    mkdir /mnt/vendor/persist 0771 root root
-    mount ext4 /dev/block/platform/bootdevice/by-name/persist /mnt/vendor/persist
-    
-    install_keyring
-    setprop crypto.ready 1
+on post-fs
+    # Support A/B feature for EMMC and UFS boot region
+    symlink /dev/block/sda /dev/block/mmcblk0boot0
+    symlink /dev/block/sdb /dev/block/mmcblk0boot1
+    symlink /dev/block/mmcblk0boot0 /dev/block/platform/bootdevice/by-name/preloader_a
+    symlink /dev/block/mmcblk0boot1 /dev/block/platform/bootdevice/by-name/preloader_b
+
+    # Support A/B feature for combo emmc and ufs OTA update
+    symlink /dev/block/platform/bootdevice/by-name/preloader_a /dev/block/platform/bootdevice/by-name/preloader_emmc_a
+    symlink /dev/block/platform/bootdevice/by-name/preloader_b /dev/block/platform/bootdevice/by-name/preloader_emmc_b
+    symlink /dev/block/platform/bootdevice/by-name/preloader_a /dev/block/platform/bootdevice/by-name/preloader_ufs_a
+    symlink /dev/block/platform/bootdevice/by-name/preloader_b /dev/block/platform/bootdevice/by-name/preloader_ufs_b
+
+    # Create a more standard /dev/block layout for our scripts
+    symlink /dev/block/platform/bootdevice /dev/block/bootdevice
+
+    # Direktori & izin persist / rpmb
+    chown system system /mnt/vendor/persist
+    chmod 0771 /mnt/vendor/persist
+    mkdir /mnt/vendor/persist/rpmb
+    chown system system /mnt/vendor/persist/rpmb
+    chmod 0771 /mnt/vendor/persist/rpmb
+
+    mkdir /persist/rpmb
+    mkdir /vendor/persist/rpmb
+    chmod 0771 /persist/rpmb
+    chmod 0771 /vendor/persist/rpmb
+    chown system system /persist/rpmb
+    chown system system /vendor/persist/rpmb
+
+    restorecon_recursive /mnt/vendor/persist
+    restorecon_recursive /persist
+    restorecon_recursive /vendor/persist
+
+on boot
+    start boot-hal-1-1
+    start health-hal-2-1
+
+on property:vendor.sys.listener.registered=true
+    start vendor.gatekeeper-1-0
+    start vendor.keymaster-4-0-beanpod
+
+on property:crypto.ready=1
+    start vendor.keymaster-4-0-beanpod
+
+on property:hwservicemanager.ready=true
+    start vendor.keymaster-4-0-beanpod
+    start vendor.gatekeeper-1-0
+
+on property:ro.crypto.state=unsupported
+    stop teei_daemon
+    stop vendor.keymaster-4-0-beanpod
+    stop vendor.gatekeeper-1-0
+
+on property:ro.crypto.state=unencrypted
+    stop teei_daemon
+    stop vendor.keymaster-4-0-beanpod
+    stop vendor.gatekeeper-1-0
+
+on property:twrp.decrypt.done=true
+    stop teei_daemon
+    stop vendor.keymaster-4-0-beanpod
+    stop vendor.gatekeeper-1-0
+
+on property:crypto.ready=0
+    stop teei_daemon
+    stop vendor.keymaster-4-0-beanpod
+    stop vendor.gatekeeper-1-0
 
 service keystore_auth /system/bin/keystore_auth
     oneshot
@@ -49,13 +139,6 @@ service vendor.gatekeeper-1-0 /vendor/bin/hw/android.hardware.gatekeeper@1.0-ser
     disabled
     seclabel u:r:recovery:s0
 
-service wait_for_keymaster /system/bin/wait_for_keymaster
-    user root
-    group root system
-    priority -20
-    ioprio rt 0
-    seclabel u:r:recovery:s0
-
 service vendor.keymaster-4-0-beanpod /vendor/bin/hw/android.hardware.keymaster@4.0-service.beanpod
     interface android.hardware.keymaster@4.0::IKeymasterDevice default
     class early_hal
@@ -71,79 +154,3 @@ service keymaster_attestation-1-1 /vendor/bin/hw/vendor.mediatek.hardware.keymas
     group root
     disabled
     seclabel u:r:recovery:s0
-
-on property:vendor.sys.listener.registered=true
-    start vendor.gatekeeper-1-0
-    start vendor.keymaster-4-0-beanpod
-    start keymaster_attestation-1-1
-
-on property:crypto.ready=1
-    start vendor.gatekeeper-1-0
-    start vendor.keymaster-4-0-beanpod
-    start keymaster_attestation-1-1
-    
-on property:hwservicemanager.ready=true
-    start vendor.keymaster-4-0-beanpod
-    start vendor.gatekeeper-1-0
-    start keymaster_attestation-1-1
-
-on property:ro.crypto.state=unsupported
-    stop teei_daemon
-    stop vendor.keymaster-4-0-beanpod
-    stop vendor.gatekeeper-1-0
-    stop keymaster_attestation-1-1
-
-on property:ro.crypto.state=unencrypted
-    stop teei_daemon
-    stop vendor.keymaster-4-0-beanpod
-    stop vendor.gatekeeper-1-0
-    stop keymaster_attestation-1-1
-
-on property:twrp.decrypt.done=true
-    stop teei_daemon
-    stop vendor.keymaster-4-0-beanpod
-    stop vendor.gatekeeper-1-0
-    stop keymaster_attestation-1-1
-
-on property:crypto.ready=0
-    stop teei_daemon
-    stop vendor.keymaster-4-0-beanpod
-    stop vendor.gatekeeper-1-0
-    stop keymaster_attestation-1-1
-
-on post-fs
-    # Support A/B feature for EMMC and UFS boot region
-    symlink /dev/block/sda /dev/block/mmcblk0boot0
-    symlink /dev/block/sdb /dev/block/mmcblk0boot1
-    symlink /dev/block/mmcblk0boot0 /dev/block/platform/bootdevice/by-name/preloader_a
-    symlink /dev/block/mmcblk0boot1 /dev/block/platform/bootdevice/by-name/preloader_b
-
-    # Support A/B feature for combo emmc and ufs OTA update
-    symlink /dev/block/platform/bootdevice/by-name/preloader_a /dev/block/platform/bootdevice/by-name/preloader_emmc_a
-    symlink /dev/block/platform/bootdevice/by-name/preloader_b /dev/block/platform/bootdevice/by-name/preloader_emmc_b
-    symlink /dev/block/platform/bootdevice/by-name/preloader_a /dev/block/platform/bootdevice/by-name/preloader_ufs_a
-    symlink /dev/block/platform/bootdevice/by-name/preloader_b /dev/block/platform/bootdevice/by-name/preloader_ufs_b
-
-    # Support A/B feature for combo emmc and ufs OTA update
-    symlink /dev/block/platform/bootdevice/by-name/preloader_a /dev/block/by-name/preloader_emmc_a
-    symlink /dev/block/platform/bootdevice/by-name/preloader_b /dev/block/by-name/preloader_emmc_b
-    symlink /dev/block/platform/bootdevice/by-name/preloader_a /dev/block/by-name/preloader_ufs_a
-    symlink /dev/block/platform/bootdevice/by-name/preloader_b /dev/block/by-name/preloader_ufs_b
-
-    # Create a more standard /dev/block layout for our scripts
-    symlink /dev/block/platform/bootdevice /dev/block/bootdevice
-
-    exec u:r:update_engine:s0 root root -- /system/bin/mtk_plpath_utils
-    start mtk.plpath.utils.link
-
-service mtk.plpath.utils.link /system/bin/mtk_plpath_utils
-    class main
-    user root
-    group root system
-    oneshot
-    disabled
-    seclabel u:r:recovery:s0
-
-on boot
-    start boot-hal-1-1
-    start health-hal-2-1
