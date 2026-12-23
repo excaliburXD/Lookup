@@ -154,13 +154,13 @@ jobs:
         echo "IMAGE_OUTPUT_FILE=${IMAGE_OUTPUT_FILE}" >> "$GITHUB_ENV"
 
         set +e
-        lunch of_X6525B-eng
+        lunch twrp_X695C-eng
         LUNCH_STATUS=$?
         set -e
         set +u
         echo "lunch exit status: ${LUNCH_STATUS}"
         if [ "$LUNCH_STATUS" -ne 0 ]; then
-          echo "::error::lunch failed for of_X6525B-eng"
+          echo "::error::lunch failed for twrp_X695C-eng"
           exit "$LUNCH_STATUS"
         fi
 
