@@ -1,60 +1,44 @@
-#
-# Copyright (C) 2023 The Android Open Source Project
-# Copyright (C) 2023 SebaUbuntu's TWRP device tree generator
-#
-# SPDX-License-Identifier: Apache-2.0
-#
+#!/usr/bin/env bash
 
-# Build identity
-export FOX_BUILD_DEVICE="X695C"
-export FOX_BUILD_TYPE="Unofficial"
-export OF_MAINTAINER="excaliburXD"
-export BUILD_USERNAME="excaliburXD"
-export BUILD_HOSTNAME="OrangeFox"
+echo "Starting build"
 
-# Build environment
+# Device: Infinix X6525B (OrangeFox)
+add_lunch_combo twrp_X695C-user
+add_lunch_combo twrp_X695C-userdebug
+add_lunch_combo twrp_X695C-eng
+
+export FOX_AB_DEVICE=1
+export TW_DEFAULT_LANGUAGE="en"
 export ALLOW_MISSING_DEPENDENCIES=true
 export LC_ALL="C"
-
-# Boot image patching
-export OF_USE_MAGISKBOOT=1
-export OF_USE_MAGISKBOOT_FOR_ALL_PATCHES=1
-export OF_DONT_PATCH_ENCRYPTED_DEVICE=1
-
-# A/B, virtual A/B and dynamic partitions
-export FOX_AB_DEVICE=1
-export FOX_VIRTUAL_AB_DEVICE=1
-export OF_ENABLE_LPTOOLS=1
-export OF_IGNORE_LOGICAL_MOUNT_ERRORS=1
-
-# Encryption and data format handling
-export OF_KEEP_FORCED_ENCRYPTION=1
-export OF_WIPE_METADATA_AFTER_DATAFORMAT=1
-
-# Screen and status bar
+export OF_MAINTAINER="excaliburXD"
+export FOX_BUILD_TYPE="Unofficial"
+export FOX_MAINTAINER_PATCH_VERSION="1"
+export OF_DISABLE_MIUI_SPECIFIC_FEATURES=1
+export OF_HIDE_NOTCH=1
+export OF_CLOCK_POS=1
+export OF_ALLOW_DISABLE_NAVBAR=0
+export OF_STATUS_H=95
 export OF_STATUS_INDENT_LEFT=48
 export OF_STATUS_INDENT_RIGHT=48
-export OF_HIDE_NOTCH=1
-export OF_ALLOW_DISABLE_NAVBAR=0
-export OF_CLOCK_POS=1
-export OF_SCREEN_H=2460
-export OF_STATUS_H=120
-
-# Flashlight. The MTK torch node updates through brightness_clone.
-export OF_FLASHLIGHT_ENABLE=1
-export OF_FL_PATH1="/tmp/fox_flashlight"
-
-# Installer behavior
-export OF_NO_TREBLE_COMPATIBILITY_CHECK=1
-export OF_DISABLE_MIUI_OTA_BY_DEFAULT=1
-export OF_NO_SPLASH_CHANGE=1
-export FOX_INSTALLER_DISABLE_AUTOREBOOT=1
-
-# Backup defaults
-export OF_QUICK_BACKUP_LIST="/boot;/data;/super;"
-
-# Extra tools
-export FOX_DELETE_AROMAFM=1
-export FOX_USE_BASH_SHELL=1
-export FOX_USE_NANO_EDITOR=1
+export FOX_ENABLE_APP_MANAGER=1
+export FOX_EXCLUDE_NANO_EDITOR=1
+export FOX_USE_XZ_UTILS=1
+export FOX_USE_ZSTD_BINARY=1
+export OF_USE_LZ4_COMPRESSION=0
+export OF_FLASHLIGHT_ENABLE=0
+export FOX_NO_SAMSUNG_SPECIAL=1
+export OF_FORCE_PREBUILT_KERNEL=1
+export FOX_VIRTUAL_AB_DEVICE=1
+export OF_NO_REFLASH_CURRENT_ORANGEFOX=1
+export FOX_VENDOR_BOOT_RECOVERY=1
 export OF_USE_GREEN_LED=0
+export OF_ENABLE_LPTOOLS=1
+export FOX_NO_BLANK_DT2W=1
+export OF_NO_TREBLE_COMPATIBILITY_CHECK=1
+export OF_NO_MIUI_PATCH_WARNING=1
+export OF_USE_TWRP_SAR_DETECT=1
+export OF_SUPPORT_ALL_BLOCK_OTA=1
+export OF_FIX_OTA_UPDATE_MANUAL_FLASH_ERROR=1
+export OF_DISABLE_MIUI_OTA_BY_DEFAULT=1
+export OF_FBE_METADATA_MOUNT_IGNORE=1
